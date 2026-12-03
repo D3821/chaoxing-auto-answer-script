@@ -6997,7 +6997,7 @@ window.toggleApiBody = function(id) {
         dialog.style.width = '480px';
         dialog.style.maxWidth = '90vw';
 
-        // 顶部站点横幅（2026-09 新增）：优先脚本分发站点（portal 配置/推断），
+        // 顶部横幅：指向项目主页（本版不含任何分发站点配置），
         // 未配置时回落 GitHub 主页；新标签页打开
         let siteUrl = 'https://github.com/D3821/chaoxing-auto-answer-script';
         let siteName = '项目主页';
@@ -11101,7 +11101,7 @@ window.toggleApiBody = function(id) {
     if (IS_TOP_FRAME) {
         void init();
     } else {
-        // iframe 内不建 UI、不跑答题和 portal，只挂轻量刷课 worker
+        // iframe 内不建 UI、不跑答题，只挂轻量刷课 worker
         // （学习平台的视频 iframe，尤其是跨域的，顶层摸不到播放器）
         setupStudyFrameWorker();
     }
