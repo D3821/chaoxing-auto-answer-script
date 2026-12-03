@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         智能自动答题助手
 // @namespace    http://tampermonkey.net/
-// @version      2.11
+// @version      2.12
 // @description  全自动网课答题助手，支持多网课平台、多题库融合、图片题目识别（2026-10-23 实机复核版：修复一章多视频时在多个视频之间轮流重播 / 漏视频 —— 改为播放队列只进不退 + 目标视频互斥 + 按视频地址精确匹配任务点；AI 模型列表对齐 13 家官方最新版；修复自定义 API 刷新后全部 400、AI 请求无超时挂死、跨域图片题 100% 跳过、双 API 答案缓存写穿、思考型模型参数被拒）
 // @author       Anonymous
 // @homepage     https://github.com/D3821/chaoxing-auto-answer-script
@@ -15,6 +15,8 @@
 // @grant        GM_registerMenuCommand
 // @connect      *.chaoxing.com
 // @connect      *.cldisk.com
+// @connect      127.0.0.1
+// @connect      localhost
 // @connect      open.bigmodel.cn
 // @connect      api.openai.com
 // @connect      api.anthropic.com
@@ -670,190 +672,179 @@
             padding: 14px 24px 24px; border-top: 1px solid var(--aa-divider);
             display: flex; gap: 10px; justify-content: flex-end; flex-shrink: 0;
         }
-        /* ==================== 主题覆盖：墨青 × 米白（v2.11） ==================== */
+        /* ==================== 主题：纸白 × 墨黑（v2.12） ==================== */
+        /* 克制的中性色 + 发丝边 + 反色主按钮 + 等宽字距微标签；不依赖任何第三方资源。 */
+        /* ===== 主题 B：纸白 + 墨黑（浅色，极简编辑感） ===== */
         #answer-assistant-panel {
-            background: #FBFAF6;
-            border: 1px solid rgba(20,58,52,0.14);
-            border-radius: 20px;
-            box-shadow: 0 26px 64px -26px rgba(10,30,26,0.55), 0 0 0 1px rgba(255,255,255,0.55) inset;
-            color: #3C4844;
+          --ink: #14171A;
+          --muted: #8A8F98;
+          --hair: #EDEBE6;
+          width: 440px;
+          background: #FCFCFA;
+          border: 1px solid #E7E5E0;
+          border-radius: 16px;
+          color: var(--ink);
+          box-shadow:
+            0 1px 2px rgba(18,20,23,0.05),
+            0 24px 48px -22px rgba(18,20,23,0.30),
+            inset 0 1px 0 #FFFFFF;
         }
 
         .panel-header {
-            padding: 15px 18px 14px;
-            background: linear-gradient(135deg, #0D5749 0%, #117C67 58%, #1A9B80 100%);
-            border-bottom: 1px solid rgba(255,255,255,0.14);
+          padding: 14px 17px 12px;
+          background: #FCFCFA;
+          border-bottom: 1px solid #F0EEE9;
         }
-
-        .panel-title { color: #F3FAF7; font-size: 17px; letter-spacing: 0.2px; gap: 9px; }
-
+        .panel-title { font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em; color: #101316; gap: 9px; }
         .panel-title::before {
-            content: ""; width: 6px; height: 18px; border-radius: 3px; flex-shrink: 0;
-            background: linear-gradient(180deg, #F5CE86, #DFA24A);
-            box-shadow: 0 0 12px rgba(243,200,120,0.55);
+          content: ""; width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
+          background: #14171A;
+          box-shadow: 0 0 0 3px rgba(20,23,26,0.07);
         }
-
+        .panel-title::after {
+          content: "v2.12"; margin-left: 6px; padding: 1px 6px; border-radius: 5px;
+          font-size: 10px; font-weight: 500; letter-spacing: 0.03em;
+          color: #8A8F98; background: #F4F3EF; border: 1px solid #EBE9E4;
+        }
         .icon-btn {
-            color: rgba(243,250,247,0.92); border-color: rgba(255,255,255,0.22);
-            background: rgba(255,255,255,0.10); border-radius: 10px;
+          width: 26px; height: 26px; border-radius: 7px; border: 1px solid #E9E7E2;
+          background: #FFFFFF; color: #6B7280; font-size: 15px;
         }
-
-        .icon-btn:hover { background: rgba(255,255,255,0.24); color: #fff; }
+        .icon-btn:hover { background: #F4F3EF; color: #14171A; border-color: #DEDBD5; }
 
         .tab-nav {
-            background: #F1EEE5; border: 1px solid #E5DFD1;
-            border-radius: 13px; padding: 5px; margin: 12px 14px 14px;
+          margin: 10px 14px 12px; padding: 3px; gap: 2px; border-radius: 10px;
+          background: #F3F2EE; border: 1px solid #EBE9E4;
         }
-
-        .tab-item { border-radius: 9px; color: #6B7772; font-weight: 600; }
-
-        .tab-item:hover { color: #12332C; }
-
+        .tab-item {
+          padding: 7px 4px; border-radius: 7px; border: 1px solid transparent; background: transparent;
+          font-size: 12px; font-weight: 500; color: #6B7280;
+        }
+        .tab-item:hover { color: #14171A; }
         .tab-item.active {
-            background: #0F6F5F; color: #FFFFFF; border: 1px solid #0F6F5F;
-            box-shadow: 0 7px 16px -8px rgba(15,111,95,0.85);
+          background: #FFFFFF; color: #101316; border: 1px solid #E7E5E0; font-weight: 600;
+          box-shadow: 0 1px 2px rgba(18,20,23,0.06), inset 0 1px 0 #FFFFFF;
         }
 
-        .panel-body { padding: 0 16px 16px; }
+        .panel-body { padding: 0 14px 16px; }
 
         .aa-card {
-            background: #FFFFFF; border: 1px solid #ECE7DA; border-radius: 14px;
-            padding: 15px;
-            box-shadow: 0 1px 2px rgba(20,36,32,0.04), 0 10px 24px -22px rgba(20,36,32,0.55);
+          background: #FFFFFF; border: 1px solid #EDEBE6; border-radius: 12px;
+          padding: 15px; box-shadow: none;
+        }
+        .aa-card-title {
+          font-size: 10.5px; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase;
+          color: #8A8F98; margin-bottom: 12px;
         }
 
-        .aa-card-title { color: #14231F; font-size: 13.5px; letter-spacing: 0.1px; }
-
-        .field-label { color: #2C3B36; }
-
+        .field-label { font-size: 12px; font-weight: 500; color: #6B7280; }
         .field-input, .field-select {
-            background: #F7F4EC; border: 1px solid #E6E0D1; border-radius: 10px; color: #26332E;
+          height: 36px; background: #FAFAF8; border: 1px solid #E7E5E0;
+          border-radius: 9px; color: #14171A; font-size: 13px;
         }
-
         .field-input:focus, .field-select:focus {
-            border-color: #0F6F5F; background: #FFFFFF;
-            box-shadow: 0 0 0 3px rgba(15,111,95,0.14);
+          border-color: #14171A; background: #FFFFFF;
+          box-shadow: 0 0 0 3px rgba(20,23,26,0.07);
         }
 
-        .btn { border-radius: 10px; background: #FFFFFF; }
-
-        .btn-primary {
-            background: #0F6F5F; border-color: #0F6F5F; color: #FFFFFF;
-            box-shadow: 0 8px 18px -10px rgba(15,111,95,0.9);
+        .status-bar {
+          background: #F5F8F7; border: 1px solid #E3EAE7; border-radius: 9px;
+          color: #2F6D60; font-size: 12px; font-weight: 500; padding: 9px 12px;
         }
+        .status-idle { background: #F7F7F5; border-color: #EBE9E4; color: #8A8F98; }
 
-        .btn-primary:hover:not(:disabled) { background: #0B5A4C; border-color: #0B5A4C; }
+        .progress-wrap { margin: 16px 0 14px; }
+        .progress-info { font-size: 11px; color: #8A8F98; letter-spacing: 0.02em; }
+        .progress-track { height: 4px; background: #EDEBE6; border-radius: 99px; }
+        .progress-fill { background: #14171A; border-radius: 99px; }
 
-        .btn-success { border-color: #2F8F5B; color: #2A7A4E; }
-
-        .btn-success:hover:not(:disabled) { background: rgba(47,143,91,0.08); }
-
-        .btn-warning { border-color: #C08A2E; color: #A9761F; }
-
-        .btn-warning:hover:not(:disabled), .btn-warning-outline:hover:not(:disabled) { background: rgba(192,138,46,0.08); }
-
-        .btn-danger { border-color: #C4513F; color: #B0472F; }
-
-        .btn-danger:hover:not(:disabled) { background: rgba(196,81,63,0.08); }
-
-        .btn-outline { border-color: #E1DCCE; color: #3C4844; }
-
-        .btn-outline:hover:not(:disabled) { background: #F4F1E8; }
-
-        .api-card { background: #FFFFFF; border: 1px solid #ECE7DA; border-radius: 12px; }
-
-        .api-card:hover { border-color: #D6CFBE; }
-
-        .api-card.selected {
-            border-color: #0F6F5F; background: rgba(15,111,95,0.05);
-            box-shadow: 0 0 0 1px rgba(15,111,95,0.18) inset;
+        .btn {
+          height: 38px; border-radius: 9px; font-size: 13px; font-weight: 600;
+          border: 1px solid #E4E2DD; background: #FFFFFF; color: #22262B;
         }
+        .btn-primary { background: #14171A; border-color: #14171A; color: #FFFFFF; box-shadow: 0 8px 18px -12px rgba(18,20,23,0.9); }
+        .btn-primary:hover:not(:disabled) { background: #000000; border-color: #000000; }
+        .btn-outline { background: #FFFFFF; border-color: #E4E2DD; color: #22262B; }
+        .btn-outline:hover:not(:disabled) { background: #F6F5F2; }
 
-        .api-name { color: #1B2A25; }
+        .api-card { background: #FFFFFF; border: 1px solid #EDEBE6; border-radius: 11px; }
+        .api-card:hover { border-color: #DEDBD5; }
+        .api-card.selected { border-color: #14171A; background: #FFFFFF; box-shadow: inset 0 0 0 1px #14171A; }
+        .api-name { color: #14171A; font-size: 13px; font-weight: 500; }
+        .api-badge { font-size: 10.5px; letter-spacing: 0.02em; padding: 3px 9px; }
+        .badge-ready { background: #EEF6F1; color: #2F6D4E; }
+        .badge-empty { background: #FBF0EF; color: #A8433A; }
+        .badge-checking { background: #FBF5E7; color: #8A6A1F; }
 
-        .status-bar { border-radius: 10px; background: #F5F2E9; border: 1px solid #E7E1D3; }
-
-        .status-running { background: rgba(15,111,95,0.08); border-color: rgba(15,111,95,0.22); color: #0F6F5F; }
-
-        .status-success { background: rgba(47,143,91,0.08); border-color: rgba(47,143,91,0.22); }
-
-        .status-error { background: rgba(196,81,63,0.08); border-color: rgba(196,81,63,0.22); }
-
-        .status-idle { color: #7C8781; }
-
-        .progress-track { background: #EDE7D9; border-radius: 6px; height: 8px; }
-
-        .progress-fill { background: linear-gradient(90deg, #0F6F5F, #24A98C); border-radius: 6px; }
-
-        .progress-info { color: #7C8781; }
+        .setting-item { border-bottom: 1px solid #F2F0EC; padding: 13px 0; }
+        .setting-label { font-size: 13px; font-weight: 500; color: #22262B; }
+        .toggle-switch { width: 38px; height: 22px; }
+        .toggle-slider { background: #DEDBD5; border-radius: 99px; }
+        .toggle-slider:before {
+          height: 16px; width: 16px; left: 3px; bottom: 3px; background: #FFFFFF;
+          box-shadow: 0 1px 3px rgba(18,20,23,0.25);
+        }
+        input:checked + .toggle-slider { background: #14171A; }
+        input:checked + .toggle-slider:before { transform: translateX(16px); }
 
         .log-area {
-            background: #101F1B; border-radius: 13px; color: #D8E6E0;
-            border: 1px solid rgba(255,255,255,0.06);
-            box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+          height: 190px; background: #14171A; border: 1px solid #14171A;
+          border-radius: 10px; color: #B9BFC6; font-size: 11.5px; line-height: 1.75; padding: 12px;
         }
+        .log-line { border-bottom: 1px solid rgba(255,255,255,0.05); padding: 3px 0; }
+        .log-ts { color: #6B737C; font-size: 10.5px; }
+        .log-msg-ok { color: #7FD1A3; }
+        .log-msg-err { color: #F0887A; }
+        .log-msg-warn { color: #E8C07A; }
+        .log-msg-info { color: #8FD8CB; }
 
-        .log-ts { color: #6E8B82; }
-
-        .log-msg-ok { color: #5FD3A6; }
-
-        .log-msg-err { color: #FF8E7A; }
-
-        .log-msg-warn { color: #F0C069; }
-
-        .log-msg-info { color: #57C8B0; }
-
-        .setting-label { color: #1B2A25; }
-
-        .setting-item { border-bottom-color: #EFEADE; }
-
-        .toggle-slider { background: #DAD5C6; }
-
-        input:checked + .toggle-slider { background: #0F6F5F; }
-
-        .radio-label { color: #55605B; }
+        .question-preview { background: #FAFAF8; border: 1px solid #EDEBE6; border-radius: 10px; }
+        .preview-q { font-size: 12.5px; line-height: 1.7; color: #22262B; }
+        .preview-a { font-size: 13px; color: #1F6B5C; border-top: 1px dashed #E2DFD9; font-weight: 600; }
 
         .study-switch-label, .type-label {
-            background: #F7F4EC; border: 1px solid #E6E0D1; border-radius: 9px; color: #55605B;
+          background: #FAFAF8; border: 1px solid #E7E5E0; border-radius: 8px;
+          color: #6B7280; font-size: 11.5px;
         }
-
         .type-label:has(input:checked), .study-switch-label:has(input:checked) {
-            background: rgba(15,111,95,0.08); border-color: rgba(15,111,95,0.35); color: #0F6F5F;
+          background: #14171A; border-color: #14171A; color: #FFFFFF;
         }
-
-        .question-preview { background: #F7F4EC; border: 1px solid #E6E0D1; border-radius: 12px; }
-
-        .preview-q { color: #1B2A25; }
-
-        .preview-a { color: #2A7A4E; border-top-color: #DDD6C6; }
 
         .toast {
-            border-radius: 12px; background: #FFFFFF; border: 1px solid #ECE7DA; color: #1B2A25;
-            box-shadow: 0 16px 32px -20px rgba(12,32,28,0.65);
+          background: #FFFFFF; border: 1px solid #E7E5E0; color: #14171A;
+          border-radius: 10px; box-shadow: 0 18px 40px -20px rgba(18,20,23,0.45);
         }
+        .aa-modal { background: #FCFCFA; border: 1px solid #E7E5E0; border-radius: 16px; }
+        .aa-modal-header, .aa-modal-footer { border-color: #F0EEE9; }
+        .aa-modal-title { color: #101316; }
+        .aa-modal-subtitle { color: #8A8F98; }
 
-        .toast.info { border-left: 4px solid #0F6F5F; }
 
-        .toast.success { border-left: 4px solid #2F8F5B; }
+        /* —— 状态色 / 按钮变体：跟随墨黑主色 —— */
+        .status-running { background: #F5F5F3; border-color: #E6E4DF; color: #14171A; }
+        .status-success { background: #EEF6F1; border-color: #D9E9E0; color: #2F6D4E; }
+        .status-error   { background: #FBF0EF; border-color: #EFDAD7; color: #A8433A; }
 
-        .toast.error { border-left: 4px solid #C4513F; }
-
-        .aa-modal {
-            background: #FBFAF6; border: 1px solid #ECE7DA; border-radius: 18px;
-            box-shadow: 0 30px 70px -30px rgba(10,30,26,0.6);
+        /* 次级按钮统一回到中性描边，避免页面出现三种彩色按钮 */
+        .btn-success, .btn-warning, .btn-warning-outline {
+            border-color: #E4E2DD; color: #22262B; background: #FFFFFF;
         }
+        .btn-success:hover:not(:disabled), .btn-warning:hover:not(:disabled),
+        .btn-warning-outline:hover:not(:disabled) { background: #F6F5F2; border-color: #D8D5CF; }
+        .btn-row { margin-top: 8px; }
+        .btn-danger { border-color: #EFDAD7; color: #A8433A; background: #FFFFFF; }
+        .btn-danger:hover:not(:disabled) { background: #FBF2F1; }
+        .btn-delete { background: #A8433A; border-radius: 7px; width: 22px; height: 22px; }
+        .radio-label { color: #6B7280; font-size: 12.5px; }
 
-        .aa-modal-header { border-bottom: 1px solid #EFEADE; }
-
-        .aa-modal-title { color: #14231F; }
-
-        .aa-modal-footer { border-top: 1px solid #EFEADE; }
+        .toast.info    { border-left: 3px solid #14171A; }
+        .toast.success { border-left: 3px solid #2F6D4E; }
+        .toast.error   { border-left: 3px solid #A8433A; }
+        .toast.warn    { border-left: 3px solid #8A6A1F; }
 
         #answer-assistant-panel ::-webkit-scrollbar { width: 8px; height: 8px; }
-
-        #answer-assistant-panel ::-webkit-scrollbar-thumb { background: rgba(15,111,95,0.22); border-radius: 8px; }
-
-        #answer-assistant-panel ::-webkit-scrollbar-thumb:hover { background: rgba(15,111,95,0.36); }
+        #answer-assistant-panel ::-webkit-scrollbar-thumb { background: rgba(20,23,26,0.16); border-radius: 8px; }
+        #answer-assistant-panel ::-webkit-scrollbar-thumb:hover { background: rgba(20,23,26,0.30); }
 
     `);
     }
@@ -1433,15 +1424,6 @@
         questionArea: null,
         questionCache: new Map(),
         logs: [],
-        portalAccess: {
-            blocked: false,
-            blockedReason: '',
-            connected: false,
-            lastSyncAt: 0,
-            lastError: '',
-            integrityStatus: 'pending',
-            metaHash: ''
-        },
         // 保存暂停时的进度
         lastProcessedIndex: 0,  // 上次处理到第几题
         questionsList: [],       // 题目列表缓存
@@ -1482,15 +1464,7 @@
             readSpeed: 1,                // 翻页速度（秒/页）1~10
             studyAutoDiscuss: true,      // 讨论自动回复
             studyDiscussMode: 'random',  // 讨论模式: random/first/lastest/max-show-up/max-fav
-            portalServerBase: '',    // 站点地址留空：默认不连接任何第三方服务
-            portalAuthToken: '',         // 公开接口令牌
-            portalRemoteNotice: false,  // PRIVACY: off
-            portalRemoteConfig: false,  // PRIVACY: off
-            portalUploadLogs: false,    // PRIVACY: do not upload run logs to author server
-            portalStrictMode: false,     // 站点服务离线时禁用脚本
-            portalOfflineGraceMinutes: 30, // 站点服务离线宽限时间（分钟）
-            portalTamperCheck: true,     // 基础防篡改校验
-            portalOpenPath: '/portal/resource/chaoxing-script' // 站点详情页路径
+            // 说明：本版为纯本地版，不包含任何远程站点/远控配置项
         }
     };
 
@@ -1521,12 +1495,13 @@
     }
 
     // ==================== 日志系统 ====================
+    let logSeq = 0;
     function addLog(msg, type = 'info') {
         const ts = new Date().toLocaleTimeString('zh-CN', { hour12: false });
         const text = String(msg || '');
         const entry = {
-            id: `${PORTAL_PAGE_SESSION_ID}_${++portalLogSequence}`,
-            seq: portalLogSequence,
+            id: `log_${++logSeq}`,
+            seq: logSeq,
             ts,
             msg: text,
             type
@@ -1588,709 +1563,6 @@
         setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 2800);
     }
 
-    // ==================== 站点公开接口联动 ====================
-    const PORTAL_CLIENT_ID_KEY = 'smart_answer_assistant_portal_client_id';
-    const PORTAL_LAST_ANNOUNCEMENT_KEY = 'smart_answer_assistant_portal_last_announcement';
-    const PORTAL_LAST_UPDATE_KEY = 'smart_answer_assistant_portal_last_update';
-    const PORTAL_LAST_BLOCK_KEY = 'smart_answer_assistant_portal_last_block';
-    const PORTAL_LAST_OK_KEY = 'smart_answer_assistant_portal_last_ok';
-    const PORTAL_LAST_SETTINGS_KEY = 'smart_answer_assistant_portal_last_settings';
-    const PORTAL_LAST_COMMAND_KEY = 'smart_answer_assistant_portal_last_command';
-    const PORTAL_HEARTBEAT_INTERVAL_MS = 5 * 60 * 1000;
-    const PORTAL_PAGE_SESSION_ID = 'portal_page_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
-    let portalHeartbeatTimer = null;
-    let portalLogSequence = 0;
-    let portalLastUploadedLogSeq = 0;
-    let portalIntegrityPromise = null;
-
-    function getGMInfoSafe() {
-        try {
-            return typeof GM_info !== 'undefined' ? GM_info : null;
-        } catch (e) {
-            return null;
-        }
-    }
-
-    function normalizePortalServerBase(input) {
-        let value = String(input || '').trim();
-        if (!value) return '';
-        if (!/^https?:\/\//i.test(value)) {
-            value = (/^(localhost|127\.0\.0\.1)/i.test(value) ? 'http://' : 'https://') + value;
-        }
-        return value.replace(/\/+$/, '');
-    }
-
-    function normalizePortalRelativePath(input) {
-        const value = String(input || '').trim();
-        if (!value) return '/portal/resource/chaoxing-script';
-        return value.startsWith('/') ? value : '/' + value;
-    }
-
-    function inferPortalServerBase() {
-        if (state.settings.portalServerBase) {
-            return normalizePortalServerBase(state.settings.portalServerBase);
-        }
-        try {
-            const gmInfo = getGMInfoSafe();
-            const downloadURL = gmInfo && gmInfo.script ? (gmInfo.script.downloadURL || gmInfo.script.updateURL || '') : '';
-            if (downloadURL && /\/api\/public\/download\//.test(downloadURL)) {
-                return normalizePortalServerBase(new URL(downloadURL).origin);
-            }
-        } catch (e) {}
-        return '';
-    }
-
-    function getPortalServerBase() {
-        // [PRIVACY PATCH] 本地化：不连接作者服务器，心跳/日志上报/远程控制全部失效
-        return '';
-    }
-
-    function getPortalOpenPath() {
-        return normalizePortalRelativePath(state.settings.portalOpenPath);
-    }
-
-    function getPortalClientId() {
-        let clientId = GM_getValue(PORTAL_CLIENT_ID_KEY);
-        if (!clientId) {
-            clientId = 'portal_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
-            GM_setValue(PORTAL_CLIENT_ID_KEY, clientId);
-        }
-        return clientId;
-    }
-
-    function getPortalAuthToken() {
-        return String(state.settings.portalAuthToken || '').trim();
-    }
-
-    function getPortalOfflineGraceMs() {
-        const mins = Math.max(1, Math.min(1440, parseInt(state.settings.portalOfflineGraceMinutes, 10) || 30));
-        return mins * 60 * 1000;
-    }
-
-    function formatPortalSyncTime(ts) {
-        if (!ts) return '尚未同步';
-        const diff = Math.max(0, Date.now() - ts);
-        if (diff < 60 * 1000) return '刚刚同步';
-        const mins = Math.floor(diff / 60000);
-        if (mins < 60) return `${mins} 分钟前同步`;
-        const hours = Math.floor(mins / 60);
-        if (hours < 24) return `${hours} 小时前同步`;
-        const days = Math.floor(hours / 24);
-        return `${days} 天前同步`;
-    }
-
-    function renderPortalStatus() {
-        const textEl = document.getElementById('portal-status-text');
-        const extraEl = document.getElementById('portal-status-extra');
-        const clientEl = document.getElementById('portal-client-id');
-        if (clientEl) {
-            clientEl.textContent = `客户端ID：${getPortalClientId()}`;
-        }
-        if (!textEl || !extraEl) return;
-
-        if (state.portalAccess.blocked) {
-            textEl.textContent = '已限制';
-            textEl.style.color = '#FF4D4F';
-            extraEl.textContent = state.portalAccess.blockedReason || '该脚本客户端已被管理员限制使用';
-            return;
-        }
-
-        if (!getPortalServerBase()) {
-            textEl.textContent = '未配置';
-            textEl.style.color = '#999';
-            extraEl.textContent = '请先填写站点地址';
-            return;
-        }
-
-        if (state.portalAccess.connected) {
-            textEl.textContent = '已连接';
-            textEl.style.color = '#16a34a';
-            let extraText = formatPortalSyncTime(state.portalAccess.lastSyncAt);
-            if (state.portalAccess.integrityStatus === 'mismatch') {
-                extraText += ' · 元信息校验异常';
-            } else if (state.portalAccess.integrityStatus === 'ok') {
-                extraText += ' · 元信息正常';
-            }
-            extraEl.textContent = extraText;
-            return;
-        }
-
-        textEl.textContent = '未连接';
-        textEl.style.color = '#d97706';
-        extraEl.textContent = state.portalAccess.lastError || '等待连接站点服务';
-    }
-
-    function setPortalConnectionState(connected, errorText = '') {
-        state.portalAccess.connected = !!connected;
-        if (connected) {
-            state.portalAccess.lastSyncAt = Date.now();
-            state.portalAccess.lastError = '';
-            GM_setValue(PORTAL_LAST_OK_KEY, state.portalAccess.lastSyncAt);
-        } else if (errorText) {
-            state.portalAccess.lastError = errorText;
-        }
-        renderPortalStatus();
-    }
-
-    function handlePortalOffline(source = 'auto', errorText = '站点服务连接失败') {
-        setPortalConnectionState(false, errorText);
-        if (!state.settings.portalStrictMode || !getPortalServerBase()) return;
-
-        const graceMs = getPortalOfflineGraceMs();
-        const lastOk = Number(GM_getValue(PORTAL_LAST_OK_KEY, 0));
-        if (lastOk && (Date.now() - lastOk) <= graceMs) return;
-
-        state.portalAccess.blocked = true;
-        state.portalAccess.blockedReason = `站点服务离线超过 ${Math.round(graceMs / 60000)} 分钟，脚本已暂停`;
-        state.shouldStop = true;
-        state.isRunning = false;
-        if (_STUDY.running) stopStudy();
-        removeAssistantPanel();
-        renderPortalStatus();
-        const blockToken = `offline:${state.portalAccess.blockedReason}`;
-        const lastBlockToken = GM_getValue(PORTAL_LAST_BLOCK_KEY, '');
-        if (source === 'manual' || lastBlockToken !== blockToken) {
-            GM_setValue(PORTAL_LAST_BLOCK_KEY, blockToken);
-            showPortalDialog('站点服务离线', state.portalAccess.blockedReason, {
-                confirmText: '知道了'
-            });
-        }
-    }
-
-    function buildPortalHeaders(extraHeaders = {}) {
-        const headers = {
-            'Content-Type': 'application/json',
-            'x-script-client-id': getPortalClientId()
-        };
-        const token = getPortalAuthToken();
-        if (token) {
-            headers['x-script-auth-token'] = token;
-            headers.Authorization = `Bearer ${token}`;
-        }
-        return Object.assign(headers, extraHeaders || {});
-    }
-
-    function portalRequest(path, method = 'GET', dataObj = null, extraHeaders = null) {
-        const base = getPortalServerBase();
-        if (!base) return Promise.resolve(null);
-        const url = `${base}${path}`;
-        const requestUrl = method === 'GET' && dataObj ? appendQueryToUrl(url, dataObj) : url;
-        return new Promise((resolve) => {
-            GM_xmlhttpRequest({
-                method,
-                url: requestUrl,
-                headers: buildPortalHeaders(extraHeaders),
-                data: method === 'GET' || !dataObj ? undefined : JSON.stringify(dataObj),
-                onload: function(res) {
-                    try {
-                        resolve(JSON.parse(res.responseText || '{}'));
-                    } catch (e) {
-                        resolve(null);
-                    }
-                },
-                onerror: function() {
-                    resolve(null);
-                }
-            });
-        });
-    }
-
-    async function sha256Hex(text) {
-        try {
-            if (!window.crypto || !window.crypto.subtle || typeof TextEncoder === 'undefined') return '';
-            const data = new TextEncoder().encode(String(text || ''));
-            const digest = await window.crypto.subtle.digest('SHA-256', data);
-            return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
-        } catch (e) {
-            return '';
-        }
-    }
-
-    async function getPortalIntegritySnapshot() {
-        if (!portalIntegrityPromise) {
-            portalIntegrityPromise = (async () => {
-                const gmInfo = getGMInfoSafe();
-                const script = gmInfo && gmInfo.script ? gmInfo.script : {};
-                const metaStr = String((gmInfo && gmInfo.scriptMetaStr) || '');
-                const hashSource = metaStr || JSON.stringify({
-                    name: script.name || '',
-                    version: script.version || '',
-                    namespace: script.namespace || '',
-                    updateURL: script.updateURL || '',
-                    downloadURL: script.downloadURL || ''
-                });
-                return {
-                    name: script.name || '智能自动答题助手',
-                    version: String(script.version || '1.0.0'),
-                    namespace: script.namespace || '',
-                    updateURL: script.updateURL || '',
-                    downloadURL: script.downloadURL || '',
-                    metaHash: await sha256Hex(hashSource),
-                    metaLength: metaStr.length
-                };
-            })().catch(() => ({
-                name: '智能自动答题助手',
-                version: '1.0.0',
-                namespace: '',
-                updateURL: '',
-                downloadURL: '',
-                metaHash: '',
-                metaLength: 0
-            }));
-        }
-        return portalIntegrityPromise;
-    }
-
-    function normalizeRemoteTikuList(list) {
-        if (!Array.isArray(list)) return [];
-        return list.map((item, index) => {
-            if (!item || typeof item !== 'object') return null;
-            const url = String(item.url || '').trim();
-            if (!url) return null;
-            return {
-                id: String(item.id || `remote_tiku_${index}_${Date.now().toString(36)}`),
-                name: String(item.name || `远程题库 ${index + 1}`),
-                url,
-                enabled: item.enabled !== false,
-                config: item.config && typeof item.config === 'object' ? item.config : undefined
-            };
-        }).filter(Boolean);
-    }
-
-    function buildManagedSettingsPatch(rawSettings) {
-        if (!rawSettings || typeof rawSettings !== 'object') return {};
-        const patch = {};
-        const choices = {
-            searchEngine: ['baidu', 'google', 'bing'],
-            startMode: ['beginning', 'unanswered', 'continue'],
-            studyDiscussMode: ['random', 'first', 'lastest', 'max-show-up', 'max-fav']
-        };
-        const applyBool = (key) => {
-            if (typeof rawSettings[key] === 'boolean') patch[key] = rawSettings[key];
-        };
-        const applyNumber = (key, min, max, digits = null) => {
-            if (rawSettings[key] === undefined || rawSettings[key] === null || rawSettings[key] === '') return;
-            const num = Number(rawSettings[key]);
-            if (!Number.isFinite(num)) return;
-            const next = Math.max(min, Math.min(max, num));
-            patch[key] = digits === null ? next : Number(next.toFixed(digits));
-        };
-        const applyChoice = (key, list) => {
-            const value = String(rawSettings[key] || '').trim();
-            if (list.includes(value)) patch[key] = value;
-        };
-        const applyStringArray = (key) => {
-            if (!Array.isArray(rawSettings[key])) return;
-            patch[key] = rawSettings[key].map(v => String(v || '').trim()).filter(Boolean);
-        };
-
-        applyBool('autoSearch');
-        applyBool('autoFill');
-        applyBool('autoNext');
-        applyBool('useCache');
-        applyBool('tikuEnabled');
-        applyBool('tikuRevalidate');
-        applyBool('reviewMode');
-        applyBool('enableDualAPI');
-        applyBool('enableWhitelist');
-        applyBool('studyAntiPause');
-        applyBool('studyAutoUnpause');
-        applyBool('studyAutoNext');
-        applyBool('studyLoop');
-        applyBool('studyAutoCloseDialog');
-        applyBool('studyHandleVideoQuiz');
-        applyBool('studyReadTask');
-        applyBool('studyAutoDiscuss');
-        applyBool('portalRemoteNotice');
-        applyBool('portalRemoteConfig');
-        applyBool('portalUploadLogs');
-        applyBool('portalStrictMode');
-        applyBool('portalTamperCheck');
-
-        applyNumber('delayTime', 500, 30000, 0);
-        applyNumber('studyRate', 0.25, 16, 2);
-        applyNumber('studyVolume', 0, 1, 2);
-        applyNumber('readSpeed', 1, 10, 1);
-        applyNumber('portalOfflineGraceMinutes', 1, 1440, 0);
-
-        applyChoice('searchEngine', choices.searchEngine);
-        applyChoice('startMode', choices.startMode);
-        applyChoice('studyDiscussMode', choices.studyDiscussMode);
-
-        applyStringArray('questionTypes');
-        applyStringArray('customWhitelist');
-
-        if (rawSettings.secondAPIId !== undefined) {
-            const secondAPIId = String(rawSettings.secondAPIId || '').trim();
-            patch.secondAPIId = secondAPIId || null;
-        }
-        if (Array.isArray(rawSettings.tikuList)) {
-            /*
-             * ⚠ 这里要**合并**而不是覆盖（2026-10-23）：
-             *   后端下发的是「默认题库」，但用户自己在面板里加的题库不能被顶掉 ——
-             *   否则每 5 分钟一次的心跳就会把用户的配置洗掉。
-             *   去重按 url：同一个 url 以服务端版本为准（服务端能改地址、能改开关）。
-             */
-            const remote = normalizeRemoteTikuList(rawSettings.tikuList);
-            const local = Array.isArray(state.settings.tikuList) ? state.settings.tikuList : [];
-            const merged = remote.slice();
-            local.forEach((item) => {
-                if (!item || !String(item.url || '').trim()) return;
-                if (merged.some((m) => m && String(m.url || '').trim() === String(item.url).trim())) return;
-                merged.push({
-                    id: item.id || ('local_' + Date.now().toString(36)),
-                    name: item.name || '本地题库',
-                    url: String(item.url || '').trim(),
-                    enabled: item.enabled !== false,
-                    config: item.config && typeof item.config === 'object' ? item.config : undefined
-                });
-            });
-            patch.tikuList = merged;
-        }
-        if (rawSettings.portalOpenPath !== undefined) {
-            patch.portalOpenPath = normalizePortalRelativePath(rawSettings.portalOpenPath);
-        }
-
-        return patch;
-    }
-
-    function applyPortalManagedSettings(payload, source = 'auto') {
-        if (!state.settings.portalRemoteConfig || !payload) return false;
-        const packet = payload.settings && typeof payload.settings === 'object' ? payload : { settings: payload };
-        const token = String(packet.updatedAt || packet.version || packet.id || '').trim();
-        if (token && source !== 'manual' && GM_getValue(PORTAL_LAST_SETTINGS_KEY, '') === token) {
-            return false;
-        }
-        const patch = buildManagedSettingsPatch(packet.settings);
-        const keys = Object.keys(patch);
-        if (!keys.length) return false;
-        Object.assign(state.settings, patch);
-        if (token) GM_setValue(PORTAL_LAST_SETTINGS_KEY, token);
-        persistAllConfig();
-        if (document.getElementById('answer-assistant-panel')) {
-            loadSettingsToUI();
-        }
-        addLog(`站点已同步 ${keys.length} 项配置`, 'info');
-        if (source === 'manual') {
-            showToast('已同步站点配置', 'success');
-        }
-        return true;
-    }
-
-    function handlePortalCommand(command, source = 'auto') {
-        if (!command || typeof command !== 'object') return;
-        const commandId = String(command.id || `${command.type || 'command'}:${command.updatedAt || command.message || ''}`);
-        if (commandId && source !== 'manual' && GM_getValue(PORTAL_LAST_COMMAND_KEY, '') === commandId) {
-            return;
-        }
-        if (commandId) {
-            GM_setValue(PORTAL_LAST_COMMAND_KEY, commandId);
-        }
-        const type = String(command.type || '').toLowerCase();
-        if (type === 'notice') {
-            showPortalDialog(command.title || '后台通知', command.message || '', {
-                confirmText: command.buttonText || '知道了',
-                secondaryText: command.buttonHref ? '打开详情' : '',
-                onSecondary: () => {
-                    if (command.buttonHref) window.open(command.buttonHref, '_blank');
-                }
-            });
-            return;
-        }
-        if (type === 'log') {
-            addLog(command.message || '站点下发了一条日志', command.level || 'info');
-            return;
-        }
-        if (type === 'config') {
-            applyPortalManagedSettings(command.settings || command.payload || {}, source);
-            return;
-        }
-        if (type === 'open' && command.url) {
-            window.open(command.url, '_blank');
-            return;
-        }
-        if (type === 'reload') {
-            window.location.reload();
-        }
-    }
-
-    function handlePortalCommands(commands, source = 'auto') {
-        if (Array.isArray(commands)) {
-            commands.forEach(command => handlePortalCommand(command, source));
-            return;
-        }
-        handlePortalCommand(commands, source);
-    }
-
-    function openPortalHomePage() {
-        const base = getPortalServerBase();
-        if (!base) {
-            showToast('请先设置站点地址', 'warning');
-            return;
-        }
-        window.open(`${base}${getPortalOpenPath()}`, '_blank');
-    }
-
-    function showPortalDialog(title, message, options = {}) {
-        const existed = document.getElementById('aa-portal-dialog');
-        if (existed) existed.remove();
-        const overlay = document.createElement('div');
-        overlay.id = 'aa-portal-dialog';
-        overlay.style.cssText = `
-            position: fixed; inset: 0; z-index: 10000001;
-            background: rgba(15,23,42,0.42); display: flex;
-            align-items: center; justify-content: center;
-            backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-        `;
-        const card = document.createElement('div');
-        card.style.cssText = `
-            width: min(520px, 92vw); background: #fff; border-radius: 18px;
-            border: 1px solid rgba(226,229,233,0.9); box-shadow: 0 18px 50px rgba(15,23,42,0.14);
-            padding: 20px;
-        `;
-        card.innerHTML = `
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px">
-                <div style="font-size:18px;font-weight:800;color:#1B263B">${title}</div>
-                <button id="aa-portal-close" style="border:none;background:transparent;font-size:18px;cursor:pointer;color:#8B95A5">×</button>
-            </div>
-            <div style="white-space:pre-wrap;line-height:1.8;color:#4A5568;font-size:14px">${message}</div>
-            <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px">
-                ${options.secondaryText ? `<button id="aa-portal-secondary" style="height:40px;padding:0 16px;border:1px solid #dbe3ec;background:#fff;border-radius:10px;cursor:pointer;color:#4A5568">${options.secondaryText}</button>` : ''}
-                <button id="aa-portal-confirm" style="height:40px;padding:0 16px;border:none;background:#0F6F5F;color:#fff;border-radius:10px;cursor:pointer">${options.confirmText || '知道了'}</button>
-            </div>
-        `;
-        overlay.appendChild(card);
-        document.body.appendChild(overlay);
-        const close = () => { try { overlay.remove(); } catch (e) {} };
-        card.querySelector('#aa-portal-close')?.addEventListener('click', close);
-        overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
-        card.querySelector('#aa-portal-confirm')?.addEventListener('click', () => {
-            if (typeof options.onConfirm === 'function') options.onConfirm();
-            close();
-        });
-        card.querySelector('#aa-portal-secondary')?.addEventListener('click', () => {
-            if (typeof options.onSecondary === 'function') options.onSecondary();
-            close();
-        });
-    }
-
-    function clearPortalHeartbeatLoop() {
-        if (portalHeartbeatTimer) {
-            clearInterval(portalHeartbeatTimer);
-            portalHeartbeatTimer = null;
-        }
-    }
-
-    function removeAssistantPanel() {
-        const panel = document.getElementById('answer-assistant-panel');
-        if (panel) {
-            try { panel.remove(); } catch (e) {}
-        }
-    }
-
-    function handlePortalRuntime(runtime, source = 'auto') {
-        if (!runtime) return;
-        setPortalConnectionState(true);
-
-        const integrity = runtime.integrity && typeof runtime.integrity === 'object' ? runtime.integrity : null;
-        if (integrity && state.settings.portalTamperCheck) {
-            const expectedMetaHash = String(integrity.expectedMetaHash || '').trim();
-            if (expectedMetaHash && state.portalAccess.metaHash) {
-                state.portalAccess.integrityStatus = expectedMetaHash === state.portalAccess.metaHash ? 'ok' : 'mismatch';
-                if (state.portalAccess.integrityStatus === 'mismatch') {
-                    runtime.blocked = true;
-                    runtime.blockedReason = integrity.message || integrity.reason || '脚本元信息校验失败，已暂停使用';
-                }
-            } else if (integrity.status) {
-                state.portalAccess.integrityStatus = String(integrity.status);
-            }
-        } else if (!state.settings.portalTamperCheck) {
-            state.portalAccess.integrityStatus = 'disabled';
-        }
-
-        if (runtime.blocked) {
-            state.portalAccess.blocked = true;
-            state.portalAccess.blockedReason = runtime.blockedReason || '该脚本客户端已被管理员限制使用';
-            state.shouldStop = true;
-            state.isRunning = false;
-            if (_STUDY.running) {
-                stopStudy();
-            }
-            removeAssistantPanel();
-            const blockToken = `${runtime.blockedReason || ''}`;
-            const lastBlockToken = GM_getValue(PORTAL_LAST_BLOCK_KEY, '');
-            if (source === 'manual' || lastBlockToken !== blockToken) {
-                GM_setValue(PORTAL_LAST_BLOCK_KEY, blockToken);
-                const blockTarget = runtime.installUrl || (runtime.script && (runtime.script.installUrl || runtime.script.detailUrl)) || (integrity && (integrity.installUrl || integrity.detailUrl)) || '';
-                showPortalDialog('脚本设备已被限制', state.portalAccess.blockedReason, {
-                    confirmText: '知道了',
-                    secondaryText: blockTarget ? '去站点更新' : '',
-                    onSecondary: () => {
-                        if (blockTarget) window.open(blockTarget, '_blank');
-                    }
-                });
-            }
-            return;
-        }
-
-        state.portalAccess.blocked = false;
-        state.portalAccess.blockedReason = '';
-        GM_setValue(PORTAL_LAST_BLOCK_KEY, '');
-        renderPortalStatus();
-
-        if (runtime.settings || runtime.config) {
-            applyPortalManagedSettings(runtime.settings || runtime.config, source);
-        }
-        const announcement = runtime.announcement || {};
-        if (state.settings.portalRemoteNotice && announcement.enabled && announcement.message && announcement.updatedAt) {
-            const lastSeenAnnouncement = GM_getValue(PORTAL_LAST_ANNOUNCEMENT_KEY, '');
-            if (source === 'manual' || lastSeenAnnouncement !== announcement.updatedAt) {
-                GM_setValue(PORTAL_LAST_ANNOUNCEMENT_KEY, announcement.updatedAt);
-                addLog(`站点公告: ${announcement.title || '未命名公告'}`, 'info');
-                showPortalDialog(announcement.title || '站点公告', announcement.message, {
-                    confirmText: announcement.buttonText || '知道了',
-                    secondaryText: announcement.buttonHref ? '打开详情' : '',
-                    onSecondary: () => {
-                        if (announcement.buttonHref) window.open(announcement.buttonHref, '_blank');
-                    }
-                });
-            }
-        }
-
-        const script = runtime.script || {};
-        if (script.hasUpdate && script.version) {
-            const lastSeenUpdate = GM_getValue(PORTAL_LAST_UPDATE_KEY, '');
-            if (source === 'manual' || lastSeenUpdate !== script.version) {
-                GM_setValue(PORTAL_LAST_UPDATE_KEY, script.version);
-                showPortalDialog(
-                    `发现脚本更新 v${script.version}`,
-                    `${script.releaseNotes || '服务器上已有新脚本版本。'}\n\n你可以直接打开站点详情页，或重新安装最新脚本。`,
-                    {
-                        confirmText: '稍后再说',
-                        secondaryText: '打开站点',
-                        onSecondary: () => {
-                            const target = script.detailUrl || script.installUrl || '';
-                            if (target) window.open(target, '_blank');
-                        }
-                    }
-                );
-            }
-        } else if (source === 'manual') {
-            showToast('已检查完成，当前脚本已是最新版本', 'success');
-        }
-
-        handlePortalCommands(runtime.commands || runtime.command, source);
-    }
-
-    async function checkPortalRuntime(source = 'auto') {
-        const base = getPortalServerBase();
-        if (!base) {
-            if (source === 'manual') {
-                showToast('请先设置站点地址', 'warning');
-            }
-            return null;
-        }
-        const integrity = await getPortalIntegritySnapshot();
-        state.portalAccess.metaHash = integrity.metaHash || '';
-        const runtime = await portalRequest('/api/public/script-runtime', 'GET', {
-            version: integrity.version,
-            clientId: getPortalClientId(),
-            pageHost: window.location.host || '',
-            pageUrl: window.location.href || '',
-            metaHash: integrity.metaHash || '',
-            sessionId: PORTAL_PAGE_SESSION_ID
-        });
-        if (!runtime) {
-            handlePortalOffline(source, '站点服务连接失败，请检查域名、公开令牌或服务状态');
-            if (source === 'manual') showToast('站点服务连接失败，请检查域名、公开令牌或服务状态', 'error');
-            return null;
-        }
-        handlePortalRuntime(runtime, source);
-        return runtime;
-    }
-
-    async function reportPortalHeartbeat(source = 'auto') {
-        const base = getPortalServerBase();
-        if (!base) return null;
-        const payload = {
-            clientId: getPortalClientId(),
-            sessionId: PORTAL_PAGE_SESSION_ID,
-            scriptVersion: String((await getPortalIntegritySnapshot()).version || '1.0.0'),
-            pageHost: window.location.host || '',
-            pageUrl: window.location.href || '',
-            pageTitle: document.title || '',
-            studyEnabled: !!state.settings.studyEnabled,
-            installSource: base,
-            action: source,
-            configFlags: {
-                remoteNotice: !!state.settings.portalRemoteNotice,
-                remoteConfig: !!state.settings.portalRemoteConfig,
-                uploadLogs: !!state.settings.portalUploadLogs,
-                strictMode: !!state.settings.portalStrictMode,
-                tamperCheck: !!state.settings.portalTamperCheck
-            },
-            integrity: await getPortalIntegritySnapshot()
-        };
-        const res = await portalRequest('/api/public/script-client/heartbeat', 'POST', payload);
-        if (!res) {
-            handlePortalOffline(source, '站点服务心跳失败');
-            return null;
-        }
-        if (res && res.runtime) {
-            handlePortalRuntime(res.runtime, source);
-        }
-        if (state.settings.portalUploadLogs) {
-            await reportPortalLogs(source);
-        }
-        return res;
-    }
-
-    async function reportPortalLogs(source = 'auto') {
-        const base = getPortalServerBase();
-        if (!base || !state.settings.portalUploadLogs) return null;
-        const pendingLogs = state.logs.filter(item => item.seq > portalLastUploadedLogSeq).slice(-40);
-        if (!pendingLogs.length) return null;
-        const res = await portalRequest('/api/public/script-client/logs', 'POST', {
-            clientId: getPortalClientId(),
-            sessionId: PORTAL_PAGE_SESSION_ID,
-            pageHost: window.location.host || '',
-            pageUrl: window.location.href || '',
-            action: source,
-            logs: pendingLogs.map(item => ({
-                id: item.id,
-                ts: item.ts,
-                type: item.type,
-                msg: item.msg
-            }))
-        });
-        if (res) {
-            portalLastUploadedLogSeq = pendingLogs[pendingLogs.length - 1].seq;
-        }
-        return res;
-    }
-
-    function startPortalHeartbeatLoop() {
-        clearPortalHeartbeatLoop();
-        portalHeartbeatTimer = setInterval(() => {
-            reportPortalHeartbeat('auto');
-        }, PORTAL_HEARTBEAT_INTERVAL_MS);
-    }
-
-    function promptPortalServerBase() {
-        const current = getPortalServerBase();
-        const input = window.prompt('请输入站点地址，例如 https://你的域名 或 http://127.0.0.1:8080\n这里只填公开站点域名，不填后台登录地址。', current || '');
-        if (input === null) return;
-        const next = normalizePortalServerBase(input);
-        state.settings.portalServerBase = next;
-        saveAllConfig();
-        renderPortalStatus();
-        showToast(next ? `站点地址已保存：${next}` : '已清空站点地址', next ? 'success' : 'info');
-    }
-
-    function registerPortalMenuCommands() {
-        return;
-    }
-
     // ==================== 配置持久化 ====================
     function buildAPIStorageSnapshot() {
         const apis = {};
@@ -2344,15 +1616,6 @@
         // tikuList 通过 addTiku/removeTiku/toggleTiku 维护
         state.settings.tikuEnabled = document.getElementById('set-tiku-enabled')?.checked ?? true;
         state.settings.tikuRevalidate = document.getElementById('set-tiku-revalidate')?.checked ?? false;
-        state.settings.portalServerBase = normalizePortalServerBase(document.getElementById('input-portal-server-base')?.value || state.settings.portalServerBase || '');
-        state.settings.portalAuthToken = String(document.getElementById('input-portal-auth-token')?.value || state.settings.portalAuthToken || '').trim();
-        state.settings.portalRemoteNotice = document.getElementById('set-portal-remote-notice')?.checked ?? state.settings.portalRemoteNotice ?? true;
-        state.settings.portalRemoteConfig = document.getElementById('set-portal-remote-config')?.checked ?? state.settings.portalRemoteConfig ?? true;
-        state.settings.portalUploadLogs = document.getElementById('set-portal-upload-logs')?.checked ?? state.settings.portalUploadLogs ?? true;
-        state.settings.portalStrictMode = document.getElementById('set-portal-strict-mode')?.checked ?? state.settings.portalStrictMode ?? false;
-        state.settings.portalOfflineGraceMinutes = Math.max(1, Math.min(1440, parseInt(document.getElementById('set-portal-offline-grace')?.value || state.settings.portalOfflineGraceMinutes || 30, 10) || 30));
-        state.settings.portalTamperCheck = document.getElementById('set-portal-tamper-check')?.checked ?? state.settings.portalTamperCheck ?? true;
-        state.settings.portalOpenPath = normalizePortalRelativePath(state.settings.portalOpenPath || '/portal/resource/chaoxing-script');
         state.settings.reviewMode = document.getElementById('set-review')?.checked ?? false;
         state.settings.enableDualAPI = document.getElementById('set-dual-api')?.checked ?? false;
         // 刷课相关
@@ -2392,18 +1655,20 @@
         persistAllConfig();
     }
 
-    // 默认不内置任何第三方题库与站点地址，全部由用户自行配置。
-    const DEFAULT_PORTAL_SERVER_BASE = '';
+    // 纯本地版：不内置任何第三方题库。
+    // 仅当题库列表为空时放一条指向本机题库服务的占位条目（默认关闭，不产生任何请求）。
+    // 启动本地题库：cd 刷课题库 && PORT=8091 HOST=127.0.0.1 node server.js
+    const DEFAULT_LOCAL_TIKU_URL = 'http://127.0.0.1:8091/tiku';
 
-    /*
-     * 保证官方题库在列表里。
-     * ⚠ 为什么需要它：loadAllConfig() 用 Object.assign(state.settings, data.settings)
-     *   把用户**保存过的配置整体覆盖**到默认值上 —— 老用户当初保存时 tikuList 是空的、
-     *   portalServerBase 也是空的，光改默认值对他们无效，这里显式补回来。
-     */
     function ensureDefaultTikuList() {
-        // 不再注入任何默认题库，保持用户自己配置的列表原样
         if (!Array.isArray(state.settings.tikuList)) state.settings.tikuList = [];
+        if (state.settings.tikuList.length > 0) return;
+        state.settings.tikuList = [{
+            id: 'tiku_local_8091',
+            name: '本地题库（自建）',
+            url: DEFAULT_LOCAL_TIKU_URL,
+            enabled: false
+        }];
     }
 
     function loadAllConfig() {
@@ -2419,17 +1684,8 @@
             if (data.questionArea) state.questionArea = data.questionArea;
 
             state.settings.searchEngine = ['baidu', 'google', 'bing'].includes(state.settings.searchEngine) ? state.settings.searchEngine : 'baidu';
-            state.settings.portalServerBase = ''; // [PRIVACY PATCH] 清空作者站点地址
-            state.settings.portalAuthToken = String(state.settings.portalAuthToken || '').trim();
-            state.settings.portalRemoteNotice = false;
-            state.settings.portalRemoteConfig = false;
-            state.settings.portalUploadLogs = false;
-            state.settings.portalStrictMode = !!state.settings.portalStrictMode;
-            state.settings.portalOfflineGraceMinutes = Math.max(1, Math.min(1440, parseInt(state.settings.portalOfflineGraceMinutes, 10) || 30));
-            state.settings.portalTamperCheck = state.settings.portalTamperCheck !== false;
-            state.settings.portalOpenPath = normalizePortalRelativePath(state.settings.portalOpenPath || '/portal/resource/chaoxing-script');
 
-            // 2026-10-23：补齐官方题库与默认站点地址（老用户保存过的空值会覆盖掉默认值）
+            // 纯本地版：老用户保存的空 tikuList 会覆盖默认值，这里补一条本地题库占位
             ensureDefaultTikuList();
             // [PATCH] 一次性迁移：关掉"百度自动搜题"。
             // 实测（2026-11-26）题库全空、AI 已能直接作答，每题再跑一遍百度纯属浪费：
@@ -3513,88 +2769,6 @@
         const judge = plain.match(/(?:正确|参考)\s*答案\s*[:：]?\s*(√|✓|×|✕|✖|正确|错误|对|错|是|否|true|false)/i);
         if (judge) return judge[1];
         return '';
-    }
-
-    /* 把一条已判分的题目回写到题库服务 */
-    function postCollectToTiku(payload) {
-        const base = getPortalServerBase();
-        if (!base) return Promise.resolve(false);
-        /*
-         * 回写走**沉淀池**（/tiku-api/api/pool）而不是公共写接口：
-         *   · 脚本是公开的，藏在脚本里的写入口令人人可见 → 公开端点只能不靠密钥；
-         *   · 沉淀池不参与匹配，脏数据污染不到任何人；
-         *   · 由管理员审核后才晋升到公共池（服务端质量闸会自动校验答案是否在选项内）。
-         */
-        const url = String(base).replace(/\/+$/, '') + '/tiku-api/api/pool';
-        return new Promise((resolve) => {
-            try {
-                GM_xmlhttpRequest({
-                    method: 'POST',
-                    url: url,
-                    headers: { 'Content-Type': 'application/json' },
-                    data: JSON.stringify(payload),
-                    timeout: 8000,
-                    onload: function (res) { resolve(res.status >= 200 && res.status < 300); },
-                    onerror: function () { resolve(false); },
-                    ontimeout: function () { resolve(false); }
-                });
-            } catch (e) { resolve(false); }
-        });
-    }
-
-    /*
-     * 扫描当前页面上的已判分题目并回写。
-     * @param {Array} questions detectQuestions() 的结果（不给就自己扫一遍）
-     * @returns {Promise<number>} 实际回写成功的条数
-     */
-    async function collectMarkedAnswers(questions) {
-        try {
-            if (!state.settings.tikuEnabled) return 0;
-            if (!getPortalServerBase()) return 0;
-            let list = questions;
-            if (!Array.isArray(list)) {
-                const root = getPlatformQuestionRoot();
-                if (!root) return 0;
-                list = detectQuestions(root) || [];
-            }
-            if (!list || !list.length) return 0;
-
-            let count = 0;
-            for (const q of list) {
-                try {
-                    const answer = extractMarkedCorrectAnswer(q.element);
-                    if (!answer) continue;                 // 没判分 → 跳过（普通答题页就是这种情况）
-                    const stem = String(q.cleanText || '').trim();
-                    if (!stem || stem.length < 4) continue;
-                    if (collectedStems.has(stem)) continue;
-                    const options = (Array.isArray(q.options) ? q.options : [])
-                        .map((o) => String((o && o.text) || '').replace(/^[A-Ha-h][\.、\)）\s]*/, '').trim())
-                        .filter(Boolean);
-                    if (!options.length) continue;         // 没选项的回写价值低，先跳过
-                    const isJudge = options.length === 2;
-                    const type = isJudge ? '判断题' : (answer.length > 1 ? '多选题' : '单选题');
-                    const ok = await postCollectToTiku({
-                        question: stem,
-                        options: options,
-                        type: type,
-                        answer: answer,
-                        source: '学习通判分自动沉淀',
-                        // ⚠ clientId：服务端据此把题写进**用户自己的私有题库**，
-                        //   本人立刻就能查得到（不用等管理员审核），且别人的查询查不到。
-                        clientId: getPortalClientId()
-                    });
-                    if (ok) {
-                        collectedStems.add(stem);
-                        count++;
-                        addLog('已回写题库：' + stem.slice(0, 30) + ' → ' + answer, 'info');
-                    }
-                } catch (e) { /* 单条失败不影响其它 */ }
-            }
-            if (count) addLog('本次共回写题库 ' + count + ' 道已判分题目', 'info');
-            return count;
-        } catch (e) {
-            return 0;
-        }
     }
 
     /**
@@ -5073,13 +4247,11 @@ async function startAutoAnswer() {
             }
         } else {
             // 默认 tikuAdapter 协议
-            // ⚠ clientId：让服务端能查到**用户自己的私有题库**（脚本判分回写的题）。
-            //   服务端按 clientId 隔离，A 用户的私有池不会出现在 B 用户的查询结果里。
+            // 默认 tikuAdapter 协议（纯本地版：不携带任何客户端标识）
             dataObj = {
                 question: questionText,
                 options: optionsArr || [],
-                type: qType || '',
-                clientId: getPortalClientId()
+                type: qType || ''
             };
         }
 
@@ -5448,13 +4620,6 @@ async function startAutoAnswer() {
         state.questionsList = questions;
         state.totalQuestions = questions.length;
 
-        // 2026-10-23：若这页是已批阅的作业/考试，把平台给出的正确答案回写题库
-        //（异步、不阻塞答题；页面没判分时内部会自动跳过）
-        try {
-            if (typeof collectMarkedAnswers === 'function') {
-                Promise.resolve(collectMarkedAnswers(questions)).catch(() => {});
-            }
-        } catch (e) { /* 回写失败不影响答题流程 */ }
 
         if (questions.length === 0) {
             showToast('未能识别到任何题目', 'error');
@@ -6349,10 +5514,6 @@ async function validateAPI(apiId) {
 
     // ==================== UI 渲染与交互 ====================
     function createPanel() {
-        if (state.portalAccess.blocked) {
-            showToast(state.portalAccess.blockedReason || '该脚本客户端已被限制使用', 'error');
-            return;
-        }
         const existed = document.getElementById('answer-assistant-panel');
         if (existed) {
             return;
@@ -6653,7 +5814,7 @@ async function validateAPI(apiId) {
                     </div>
 
                     <div class="aa-card">
-                        <div class="aa-card-title">免费题库</div>
+                        <div class="aa-card-title">题库（可选 · 默认本地）</div>
                         <div class="setting-item" style="padding-top:0;">
                             <span class="setting-label">题库优先（节省API）</span>
                             <label class="toggle-switch">
@@ -7037,7 +6198,6 @@ async function validateAPI(apiId) {
 
         document.getElementById('btn-save-settings').addEventListener('click', () => {
             saveAllConfig();
-            renderPortalStatus();
             showToast('设置已保存', 'success');
             addLog('设置已保存', 'info');
         });
@@ -7421,7 +6581,6 @@ async function validateAPI(apiId) {
 
         // 更新第二个API下拉列表
         populateSecondAPIDropdown();
-        renderPortalStatus();
     }
 
     function renderCustomDomainsList() {
@@ -11413,12 +10572,6 @@ window.toggleApiBody = function(id) {
 
     // 开始刷课
     function startStudy() {
-        if (state.portalAccess.blocked) {
-            showPortalDialog('脚本设备已被限制', state.portalAccess.blockedReason || '该脚本客户端已被管理员限制使用', {
-                confirmText: '知道了'
-            });
-            return;
-        }
         if (_STUDY.running) {
             if (typeof showToast === 'function') showToast('刷课已在运行', 'info');
             return;
@@ -11809,20 +10962,10 @@ window.toggleApiBody = function(id) {
     // ==================== 初始化入口 ====================
     async function init() {
         loadAllConfig();
-        getPortalServerBase();
-        registerPortalMenuCommands();
-        renderPortalStatus();
-        await checkPortalRuntime('auto');
-        await reportPortalHeartbeat('auto');
-        startPortalHeartbeatLoop();
-        if (state.portalAccess.blocked) {
-            return;
-        }
 
         // 登录页拦截（2026-09 真机抓包）：passport2.chaoxing.com/login 等登录界面
         // 不创建面板、不弹"使用须知"——用户登录成功后跳转的是全新页面加载，
-        // 届时 init() 重新执行，面板与提示正常出现。
-        // 放在 portal 初始化之后：登录页仍保留更新检查/公告拉取，不影响其余能力。
+        // 登录页不建面板、不弹「使用须知」，登录跳转后是全新页面加载，init() 会重新执行。
         if (isLoginPage()) {
             console.log('%c[智能自动答题助手]%c 当前为登录页，已隐藏面板与使用提示，登录后进入课程页面即可使用', 'color:#2563eb;font-weight:bold', 'color:#999');
             return;
